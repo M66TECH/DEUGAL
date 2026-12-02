@@ -1,2 +1,0 @@
-Le workflow Pages ne peut pas publier car GitHub Pages n est pas active sur ce depot.
-Ouvrir Settings > Pages et choisir Source = GitHub Actions, puis relancer le workflow.

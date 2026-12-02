@@ -47,6 +47,14 @@ Le projet suit une logique de type trunk-based, comme les grands projets open so
 
 Ouvre une issue avec: commande lancee, sortie complete, version de node (`node -v`), OS.
 
+## Page web (GitHub Pages)
+
+Le site vit dans `docs/` et est publie par `.github/workflows/pages.yml`.
+
+Prerequis, une seule fois: dans Settings > Pages du depot, choisir Source = **GitHub Actions**.
+Sans cette activation, le workflow ne publie rien et ecrit un fichier `diagnostic-pages.txt`
+expliquant la marche a suivre, au lieu d echouer en silence.
+
 ## Publier une version
 
 Reserve au mainteneur du paquet npm.
