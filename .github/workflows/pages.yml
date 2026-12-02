@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -17,21 +17,44 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      pages-active: ${{ steps.pages.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+
+      - name: Verifier que GitHub Pages est actif
+        id: pages
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+
+      - name: Diagnostiquer si Pages est inactif
+        if: steps.pages.outcome == 'failure'
+        run: |
+          printf '%s\n' "Le workflow Pages ne peut pas publier car GitHub Pages n est pas active sur ce depot." "Ouvrir Settings > Pages et choisir Source = GitHub Actions, puis relancer le workflow." > diagnostic-pages.txt
+          git config user.name "deugal-ci"
+          git config user.email "deugal-ci@local"
+          git add -f diagnostic-pages.txt
+          git commit -m "ci: Pages non active, activation manuelle requise" || exit 0
+          git push || exit 0
+
       - name: Preparer le site
+        if: steps.pages.outcome == 'success'
         run: |
           mkdir -p site
           cp docs/index.html site/index.html
           cp docs/style.css site/style.css
           cp README.md site/README.md
-      - uses: actions/upload-pages-artifact@v3
+          test -s site/index.html
+
+      - name: Publier l artefact de site
+        if: steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
   deploy:
     needs: build
+    if: needs.build.outputs.pages-active == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
