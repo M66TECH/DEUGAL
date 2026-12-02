@@ -36,7 +36,7 @@ import {
   printSuccess,
   printTags,
 } from "./ui/output.js";
-import { setColorEnabled } from "./ui/color.js";
+import { detectColorEnabled, setColorEnabled } from "./ui/color.js";
 
 type PkgInfo = { version: string };
 const require = createRequire(import.meta.url);
@@ -206,16 +206,17 @@ function buildProgram(deps: MainDeps): Command {
   program.hook("preAction", (thisCommand) => {
     const opts = thisCommand.opts() as { color?: boolean };
     let colorEnabled = opts.color !== false;
-    if (colorEnabled) {
-      try {
-        const mode = loadUserConfig(loadConfig().dataDir).color;
-        if (mode === "never") colorEnabled = false;
-        else if (mode === "always") colorEnabled = true;
-      } catch {
-        /* invalid config or missing binary: fall back to auto detection */
-      }
+    if (colorEnabled && !detectColorEnabled()) {
+      colorEnabled = false;
     }
-    setColorEnabled(colorEnabled);
+    try {
+      const mode = loadUserConfig(loadConfig().dataDir).color;
+      if (mode === "never") colorEnabled = false;
+      else if (mode === "always") colorEnabled = true;
+    } catch {
+      /* invalid config or missing binary: keep environment based detection */
+    }
+    setColorEnabled(opts.color === false ? false : colorEnabled);
   });
 
   const getStore = (): SnippetStore => {
