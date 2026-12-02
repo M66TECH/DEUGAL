@@ -2,6 +2,17 @@
 
 Format inspire de Keep a Changelog. Versions gerees avec SemVer.
 
+## 1.0.2
+
+### Corrections
+
+- NO_COLOR est desormais respecte: la sortie est en texte simple meme si un terminal est detecte.
+- La preference color always (et --color) force les couleurs meme hors terminal, pour les captures et la CI.
+
+### Qualite
+
+- Scenario de bout en bout scripts/scenario.cjs: 55 verifications couvrant ajout, recherche, tags, epingles, export, sync, diagnostic, migration et completions.
+
 ## 1.0.1
 
 ### Corrections

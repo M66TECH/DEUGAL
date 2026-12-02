@@ -1,6 +1,6 @@
 {
   "name": "@m66tech/deugal",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Deugal — a fast, local-first snippet manager for the terminal.",
   "license": "MIT",
   "author": "M66TECH <https://github.com/M66TECH>",
@@ -55,7 +55,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "prepublishOnly": "npm run typecheck && npm test && npm run build",
-    "pack:check": "npm pack --dry-run"
+    "pack:check": "npm pack --dry-run",
+    "scenario": "node scripts/scenario.cjs"
   },
   "dependencies": {
     "commander": "^15.0.0",
