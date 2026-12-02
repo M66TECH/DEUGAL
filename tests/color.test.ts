@@ -25,6 +25,10 @@ describe("detectColorEnabled", () => {
     expect(detectColorEnabled({ TERM: "xterm" }, {})).toBe(false);
   });
 
+  it("honours NO_COLOR set to an empty string too", () => {
+    expect(detectColorEnabled({ NO_COLOR: "" }, { isTTY: true })).toBe(false);
+  });
+
   it("disables for dumb terminals", () => {
     expect(detectColorEnabled({ TERM: "dumb" }, { isTTY: true })).toBe(false);
   });

@@ -216,6 +216,23 @@ describe("main() CLI flows", () => {
     expect(await main(["completions", "fish"])).toBe(1);
   });
 
+  it("NO_COLOR disables colours in command output", async () => {
+    await capture(() => main(["add", "couleur", "x"]));
+    const previousNoColor = process.env.NO_COLOR;
+    const previousForce = process.env.FORCE_COLOR;
+    process.env.NO_COLOR = "1";
+    delete process.env.FORCE_COLOR;
+    try {
+      const { out } = await capture(() => main(["list"]));
+      expect(out).not.toContain("\x1b[");
+      expect(out).toContain("couleur");
+    } finally {
+      if (previousNoColor === undefined) delete process.env.NO_COLOR;
+      else process.env.NO_COLOR = previousNoColor;
+      if (previousForce !== undefined) process.env.FORCE_COLOR = previousForce;
+    }
+  });
+
   it("config color never removes ANSI codes from output", async () => {
     const { out: before } = await capture(() => main(["add", "colorful", "snippet", "--json"]));
     expect(before).not.toContain("\x1b[");
@@ -323,15 +340,30 @@ describe("main() CLI flows", () => {
     expect(again).toContain("No duplicate content found");
   });
 
-  it("list --since keeps only recently updated snippets", async () => {
+  it("list --since keeps only snippets updated after the duration", async () => {
     await capture(() => main(["add", "old entry", "1"]));
-    await new Promise((resolve) => setTimeout(resolve, 1200));
     await capture(() => main(["add", "fresh entry", "2"]));
-    const { code, out } = await capture(() => main(["list", "--since", "1m"]));
+    const data = JSON.parse(readFileSync(storeFile, "utf8")) as {
+      version: number;
+      snippets: Array<{ title: string; updatedAt: string }>;
+    };
+    const old = new Date(Date.now() - 10 * 86_400_000).toISOString();
+    for (const snippet of data.snippets) {
+      if (snippet.title === "old entry") snippet.updatedAt = old;
+    }
+    writeFileSync(storeFile, JSON.stringify(data), "utf8");
+
+    const { code, out } = await capture(() => main(["list", "--since", "1d"]));
     expect(code).toBe(0);
     expect(out).toContain("fresh entry");
     expect(out).not.toContain(" old entry ");
+
+    const { out: wide } = await capture(() => main(["list", "--since", "30d"]));
+    expect(wide).toContain("old entry");
+    expect(wide).toContain("fresh entry");
+
     expect(await main(["list", "--since", "nope"])).toBe(1);
+    expect(await main(["list", "--since", "1s"])).toBe(1);
   });
 
   it("history shows nothing before the first sync and entries after it", async () => {
