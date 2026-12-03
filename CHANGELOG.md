@@ -2,6 +2,19 @@
 
 Format inspire de Keep a Changelog. Versions gerees avec SemVer.
 
+## 1.1.0
+
+### Ajouts
+
+- ESLint avec regles typees remplace l ancien pseudo-lint (qui ne faisait que le typecheck), execute en CI et avant publication.
+- Le scenario de bout en bout (55 verifications) tourne aussi dans la CI sur Ubuntu et Windows.
+
+### Qualite
+
+- Le presse-papier et l editeur acceptent des dependances injectables, donc la logique de plateforme et les erreurs sont testees.
+- Toutes les fonctions de sortie (tableaux, fiches, tags, erreurs) sont couvertes; coverage global porte a environ 89% des lignes.
+- Code mort supprime: helper inutilise dans la migration et parametre fantome dans le rendu des listes.
+
 ## 1.0.2
 
 ### Corrections
