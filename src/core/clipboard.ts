@@ -1,44 +1,74 @@
 import { spawnSync } from "node:child_process";
 import { errorMessage, StoreError } from "./errors.js";
 
-function linuxCommand(): { cmd: string; args: string[] } | undefined {
-  for (const candidate of ["wl-copy", "xclip -selection clipboard", "xsel --clipboard --input"]) {
-    const check = spawnSync("sh", ["-c", `command -v ${candidate.split(" ")[0]}`], { encoding: "utf8" });
-    if (check.status === 0) {
-      const [cmd, ...args] = candidate.split(" ");
-      return { cmd: cmd!, args };
-    }
+export interface ClipboardCommand {
+  cmd: string;
+  args: string[];
+}
+
+export interface ClipboardDeps {
+  platform: NodeJS.Platform;
+  which: (binary: string) => boolean;
+  spawn: (cmd: string, args: string[], input: string) => { status: number | null; error?: Error };
+}
+
+export interface ClipboardPlan {
+  command?: ClipboardCommand;
+  error?: string;
+}
+
+const LINUX_CANDIDATES: ClipboardCommand[] = [
+  { cmd: "wl-copy", args: [] },
+  { cmd: "xclip", args: ["-selection", "clipboard"] },
+  { cmd: "xsel", args: ["--clipboard", "--input"] },
+];
+
+export function planClipboard(platform: NodeJS.Platform, which: (binary: string) => boolean): ClipboardPlan {
+  if (platform === "win32") return { command: { cmd: "clip", args: [] } };
+  if (platform === "darwin") return { command: { cmd: "pbcopy", args: [] } };
+  const found = LINUX_CANDIDATES.find((candidate) => which(candidate.cmd));
+  if (!found) {
+    return {
+      error: "No clipboard tool found. Install wl-copy, xclip or xsel, or pipe the output instead.",
+    };
   }
-  return undefined;
+  return { command: found };
+}
+
+function defaultWhich(binary: string): boolean {
+  const check = spawnSync("sh", ["-c", `command -v ${binary}`], { encoding: "utf8" });
+  return check.status === 0;
+}
+
+function defaultSpawn(cmd: string, args: string[], input: string): { status: number | null; error?: Error } {
+  const result = spawnSync(cmd, args, {
+    input,
+    encoding: "utf8",
+  });
+  if (result.error) return { status: null, error: result.error };
+  return { status: result.status };
+}
+
+export function copyWith(text: string, deps: ClipboardDeps): void {
+  const plan = planClipboard(deps.platform, deps.which);
+  if (!plan.command) {
+    throw new StoreError(plan.error ?? "Clipboard unavailable", "io");
+  }
+  const { cmd, args } = plan.command;
+  let result: { status: number | null; error?: Error };
+  try {
+    result = deps.spawn(cmd, args, text);
+  } catch (err) {
+    throw new StoreError(`Failed to copy to clipboard: ${errorMessage(err)}`, "io");
+  }
+  if (result.error !== undefined) {
+    throw new StoreError(`Failed to copy to clipboard: ${errorMessage(result.error)}`, "io");
+  }
+  if (result.status !== 0) {
+    throw new StoreError(`Clipboard command "${cmd}" exited with code ${result.status}`, "io");
+  }
 }
 
 export function copyToClipboard(text: string): void {
-  let cmd: string;
-  let args: string[];
-  if (process.platform === "win32") {
-    cmd = "clip";
-    args = [];
-  } else if (process.platform === "darwin") {
-    cmd = "pbcopy";
-    args = [];
-  } else {
-    const found = linuxCommand();
-    if (!found) {
-      throw new StoreError(
-        "No clipboard tool found. Install wl-copy or xclip, or pipe the output instead.",
-        "io",
-      );
-    }
-    ({ cmd, args } = found);
-  }
-  try {
-    const result = spawnSync(cmd, args, { input: text, encoding: "utf8", shell: process.platform === "win32" });
-    if (result.error) throw result.error;
-    if (result.status !== 0) {
-      throw new StoreError(`Clipboard command "${cmd}" exited with code ${result.status}`, "io");
-    }
-  } catch (err) {
-    if (err instanceof StoreError) throw err;
-    throw new StoreError(`Failed to copy to clipboard: ${errorMessage(err)}`, "io");
-  }
+  copyWith(text, { platform: process.platform, which: defaultWhich, spawn: defaultSpawn });
 }
