@@ -31,7 +31,7 @@ function computeWidths(items: Snippet[]): ListColumn {
   return widths;
 }
 
-export function printList(items: Snippet[], sort: SortMode): void {
+export function printList(items: Snippet[], _sort: SortMode = "recent"): void {
   const widths = computeWidths(items);
   const header =
     `${dim("id".padEnd(widths.id))}  ${dim("title".padEnd(widths.title))}  ` +

@@ -139,7 +139,7 @@ describe("import into a real store", () => {
     store.upsert(bundle.snippets[0]!);
     const incoming = parseBundle(JSON.stringify(bundle), "json");
     let added = 0;
-    let replaced = 0;
+    const replaced = 0;
     let skipped = 0;
     for (const snippet of incoming) {
       if (!store.byId(snippet.id)) {

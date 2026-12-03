@@ -560,9 +560,9 @@ describe("main() CLI flows", () => {
         env: { ...process.env, DEUGAL_HOME: homeDir },
         stdio: ["pipe", "ignore", "pipe"],
       });
-      child.stdin!.end('{"snippets":[{"title":"piped import","content":"works"}]}');
+      child.stdin.end('{"snippets":[{"title":"piped import","content":"works"}]}');
       let stderr = "";
-      child.stderr!.on("data", (chunk: Buffer) => {
+      child.stderr.on("data", (chunk: Buffer) => {
         stderr += chunk.toString();
       });
       child.on("error", reject);

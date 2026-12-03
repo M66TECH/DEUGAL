@@ -20,10 +20,6 @@ function asRecord(value: unknown, index: number): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function stringOr(value: unknown, fallback: string): string {
-  return typeof value === "string" && value.trim() ? value : fallback;
-}
-
 export function migrateStore(raw: unknown, now: string = new Date().toISOString()): MigrationReport {
   const repairs: string[] = [];
   if (typeof raw !== "object" || raw === null) {

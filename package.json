@@ -53,8 +53,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "lint": "eslint src tests",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build",
     "pack:check": "npm pack --dry-run",
     "scenario": "node scripts/scenario.cjs"
   },
@@ -64,10 +64,14 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.0.5",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "tsup": "^9.0.0",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^5.0.5"
   }
 }

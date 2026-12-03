@@ -22,7 +22,7 @@ Le projet suit une logique de type trunk-based, comme les grands projets open so
 
 - Regroupe les micro-changements lies dans une seule branche coherente plutot que dix micro-branches.
 - Rebase ou fusionne master dans ta branche si elle traine plus d'un jour.
-- Verifie localement avant fusion: `npm run typecheck`, `npm test`, `npm run build`.
+- Verifie localement avant fusion: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Le scenario complet se lance avec `npm run scenario`.
 
 ## Messages de commit
 
@@ -35,7 +35,8 @@ Le projet suit une logique de type trunk-based, comme les grands projets open so
 
 - Toute nouvelle commande ou logique core doit avoir des tests vitest.
 - Les tests CLI passent par `main()` avec un DEUGAL_HOME temporaire.
-- Coverage minimale: 70% lignes, 65% fonctions (verifie en CI).
+- Coverage minimale: 70% lignes, 65% fonctions (verifie en CI). Les cibles actuelles sont plus hautes: viser au moins 85% lignes.
+- Le scenario `scripts/scenario.cjs` verifie le comportement de bout en bout dans la CI.
 
 ## Style de code
 

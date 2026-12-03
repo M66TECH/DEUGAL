@@ -102,7 +102,7 @@ describe("printList", () => {
           snippet({ title: "epingle", pinned: true, tags: ["git"] }),
           snippet({ id: "ef567890", title: "simple", useCount: 2, language: "bash" }),
         ],
-        "recent" as never,
+        "recent",
       ),
     );
     const lines = out.split("\n").filter(Boolean);
@@ -116,7 +116,7 @@ describe("printList", () => {
 
   it("truncates very long titles and tag lists", () => {
     const { out } = captureAll(() =>
-      printList([snippet({ title: "t".repeat(80), tags: ["a".repeat(40)] })], "recent" as never),
+      printList([snippet({ title: "t".repeat(80), tags: ["a".repeat(40)] })], "recent"),
     );
     expect(out).toContain("...");
   });

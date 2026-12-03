@@ -204,7 +204,7 @@ function buildProgram(deps: MainDeps): Command {
     .exitOverride();
 
   program.hook("preAction", (thisCommand) => {
-    const opts = thisCommand.opts() as { color?: boolean };
+    const opts: { color?: boolean } = thisCommand.opts();
     let colorEnabled = opts.color !== false;
     if (colorEnabled && !detectColorEnabled()) {
       colorEnabled = false;
