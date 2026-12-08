@@ -125,6 +125,15 @@ const linesFile = path.join(home, "cmds.txt");
 fs.writeFileSync(linesFile, "# mes commandes\nls -la\ndf -h\n", "utf8");
 check("import-lines", run(["import-lines", linesFile, "-t", "base"]).out.includes("Imported 2"));
 
+const curlFile = path.join(home, "req.sh");
+fs.writeFileSync(curlFile, "curl -X POST 'https://api.demo.test/api/x' -d 'k=v'", "utf8");
+const curl = run(["add-curl", curlFile, "-t", "demo"]);
+check("add-curl titre detecte", curl.out.includes("POST /api/x"), curl.out);
+check(
+  "add-curl tags detectees",
+  store().some((s) => s.title === "POST /api/x" && s.tags.includes("api.demo.test") && s.tags.includes("demo")),
+);
+
 check("doctor sans erreur", run(["doctor"]).out.includes("0 error(s)"));
 check("migrate sur store sain", run(["migrate", "--dry-run"]).out.includes("already healthy"));
 

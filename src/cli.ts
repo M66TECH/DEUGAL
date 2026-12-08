@@ -22,6 +22,7 @@ import { findSimilar } from "./core/similar.js";
 import { browseSnippets } from "./ui/navigator-driver.js";
 import { migrateStore, toStoreData } from "./core/migrate.js";
 import { parseCommandLines } from "./core/textimport.js";
+import { curlToSnippet } from "./core/curl.js";
 import { inferFormat, parseBundle, serializeBundle, TRANSFER_VERSION } from "./core/transfer.js";
 import { sinceEpoch } from "./core/period.js";
 import { hasErrors, runChecks } from "./core/doctor.js";
@@ -227,6 +228,35 @@ function buildProgram(deps: MainDeps): Command {
   };
 
   const getUserConfig = (): DeugalUserConfig => loadUserConfig(loadConfig().dataDir);
+
+  program
+    .command("add-curl [file]")
+    .description("add a snippet from a curl command (pasted, in a file, or piped): title, tags and language are detected")
+    .option("-t, --tag <tags...>", "extra tags to add")
+    .option("--json", "print the created snippet as JSON")
+    .action(async (file: string | undefined, options: { tag?: string[]; json?: boolean }) => {
+      const store = getStore();
+      let command: string;
+      if (file !== undefined && file !== "-") {
+        command = readTextFile(file);
+      } else if (file === "-" || !process.stdin.isTTY) {
+        command = await readStdin();
+      } else {
+        throw new StoreError(
+          'Nothing to read. Pipe the curl command (curl ... | deugal add-curl), pass a file, or use add with --editor.',
+          "invalid",
+        );
+      }
+      const input = curlToSnippet(command, parseTags(options.tag));
+      const snippet = store.add(input);
+      if (options.json) {
+        writeJson(snippet);
+        return;
+      }
+      printSuccess(`Added ${snippet.id}  ${snippet.title}`);
+      printInfoLine(`tags: ${snippet.tags.join(", ")}`);
+      printInfoLine(`show it: deugal show ${snippet.id}`);
+    });
 
   program
     .command("add <title> [content]")
@@ -439,7 +469,7 @@ function buildProgram(deps: MainDeps): Command {
     "add", "list", "recent", "search", "related", "show", "use", "edit", "rm",
     "pin", "unpin", "tag", "tags", "export", "import", "recover", "stats", "config",
     "similar", "dedupe", "history", "doctor", "completions", "candidates", "import-lines", "browse",
-    "migrate",
+    "migrate", "add-curl",
     "help",
   ];
 
