@@ -602,6 +602,38 @@ describe("main() CLI flows", () => {
     }
   });
 
+  it("add-curl stores a curl command with detected title and tags", async () => {
+    const file = path.join(homeDir, "request.sh");
+    writeFileSync(
+      file,
+      "curl -X POST 'https://api.example.com/api/votes' -H 'Content-Type: application/json' -d '{\"vote\":1}'",
+      "utf8",
+    );
+    const { code, out } = await capture(() => main(["add-curl", file, "-t", "projet"]));
+    expect(code).toBe(0);
+    expect(out).toContain("POST /api/votes");
+    const [snippet] = store().all();
+    expect(snippet!.language).toBe("bash");
+    expect(snippet!.tags).toEqual(
+      expect.arrayContaining(["curl", "api", "post", "api.example.com", "projet"]),
+    );
+    expect(snippet!.content).toContain("curl -X POST");
+  });
+
+  it("add-curl rejects a file that is not a curl command", async () => {
+    const file = path.join(homeDir, "pas-curl.txt");
+    writeFileSync(file, "git status\n", "utf8");
+    const { code, err } = await capture(() => main(["add-curl", file]));
+    expect(code).toBe(1);
+    expect(err).toContain("curl");
+  });
+
+  it("add-curl reports a missing file clearly", async () => {
+    const missing = path.join(homeDir, "absent.sh");
+    const { err } = await capture(() => main(["add-curl", missing]));
+    expect(err).toContain("File not found");
+  });
+
   it("search --regex and --case-sensitive work together", async () => {
     await capture(() => main(["add", "Deploy prod", "rsync -avz ./dist/ host:/var/www"]));
     await capture(() => main(["add", "deploy test", "kubectl apply -f k8s/"]));
