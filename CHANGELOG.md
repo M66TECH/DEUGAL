@@ -2,6 +2,13 @@
 
 Format inspire de Keep a Changelog. Versions gerees avec SemVer.
 
+## 1.2.0
+
+### Ajouts
+
+- Commande add-curl: coller, lire un fichier ou piper une commande curl cree un snippet avec un titre lisible (methode et chemin), les tags automatiques (curl, api, methode, hote) et le langage bash.
+- Le parseur curl gere les quotes, les continuations de ligne, -X/--request, -d/--data, -H/--header, -u/--user et ignore les options sans impact.
+
 ## 1.1.0
 
 ### Ajouts
