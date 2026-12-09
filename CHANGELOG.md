@@ -2,6 +2,14 @@
 
 Format inspire de Keep a Changelog. Versions gerees avec SemVer.
 
+## 1.4.0
+
+### Ajouts
+
+- Commande export-postman: exporter les snippets curl en collection Postman v2.1, avec regroupement en dossiers par tag metier (--flat pour desactiver, --tag pour filtrer, -n pour nommer).
+- Aller-retour complet: une collection importee puis reexportee conserve methode, url, en-tetes, parametres de requete et corps.
+- Les snippets qui ne sont pas des commandes curl sont ignores et signales, sans faire echouer l export.
+
 ## 1.3.0
 
 ### Ajouts
