@@ -23,6 +23,7 @@ import { browseSnippets } from "./ui/navigator-driver.js";
 import { migrateStore, toStoreData } from "./core/migrate.js";
 import { parseCommandLines } from "./core/textimport.js";
 import { curlToSnippet } from "./core/curl.js";
+import { parsePostmanCollection } from "./core/postman.js";
 import { inferFormat, parseBundle, serializeBundle, TRANSFER_VERSION } from "./core/transfer.js";
 import { sinceEpoch } from "./core/period.js";
 import { hasErrors, runChecks } from "./core/doctor.js";
@@ -228,6 +229,40 @@ function buildProgram(deps: MainDeps): Command {
   };
 
   const getUserConfig = (): DeugalUserConfig => loadUserConfig(loadConfig().dataDir);
+
+  program
+    .command("import-postman [file]")
+    .description("import a Postman collection (v2/v2.1) as curl snippets, keeping folder tags")
+    .option("-t, --tag <tags...>", "extra tags to add to every snippet")
+    .option("--dry-run", "show what would be imported without saving")
+    .action(async (file: string | undefined, options: {
+      tag?: string[] | undefined;
+      dryRun?: boolean | undefined;
+    }) => {
+      const store = getStore();
+      const source = file ?? "-";
+      const text = source === "-" ? await readStdin() : readTextFile(source);
+      const result = parsePostmanCollection(text);
+      const extraTags = parseTags(options.tag);
+      const inputs = result.snippets.map((snippet) => ({
+        ...snippet,
+        tags: [...snippet.tags, ...extraTags.filter((t) => !snippet.tags.includes(t))],
+      }));
+      if (options.dryRun === true) {
+        printInfoLine(`${inputs.length} snippet(s) would be imported from ${source === "-" ? "stdin" : source}:`);
+        for (const input of inputs) printInfoLine(`  ${input.title}`);
+        if (result.skipped.length > 0) {
+          printInfoLine(`${result.skipped.length} request(s) skipped: ${result.skipped.join(", ")}`);
+        }
+        return;
+      }
+      const created = inputs.map((input) => store.add(input));
+      printSuccess(`Imported ${created.length} snippet(s) from ${source === "-" ? "stdin" : source}`);
+      if (result.skipped.length > 0) {
+        printInfoLine(`${result.skipped.length} request(s) skipped: ${result.skipped.join(", ")}`);
+      }
+      printInfoLine(`First one: deugal show ${created[0]!.id}`);
+    });
 
   program
     .command("add-curl [file]")
@@ -469,7 +504,7 @@ function buildProgram(deps: MainDeps): Command {
     "add", "list", "recent", "search", "related", "show", "use", "edit", "rm",
     "pin", "unpin", "tag", "tags", "export", "import", "recover", "stats", "config",
     "similar", "dedupe", "history", "doctor", "completions", "candidates", "import-lines", "browse",
-    "migrate", "add-curl",
+    "migrate", "add-curl", "import-postman",
     "help",
   ];
 
