@@ -24,6 +24,10 @@ import { migrateStore, toStoreData } from "./core/migrate.js";
 import { parseCommandLines } from "./core/textimport.js";
 import { curlToSnippet } from "./core/curl.js";
 import { parsePostmanCollection } from "./core/postman.js";
+import {
+  serializePostmanCollection,
+  snippetsToPostmanCollection,
+} from "./core/postman-export.js";
 import { inferFormat, parseBundle, serializeBundle, TRANSFER_VERSION } from "./core/transfer.js";
 import { sinceEpoch } from "./core/period.js";
 import { hasErrors, runChecks } from "./core/doctor.js";
@@ -262,6 +266,43 @@ function buildProgram(deps: MainDeps): Command {
         printInfoLine(`${result.skipped.length} request(s) skipped: ${result.skipped.join(", ")}`);
       }
       printInfoLine(`First one: deugal show ${created[0]!.id}`);
+    });
+
+  program
+    .command("export-postman <file>")
+    .description("export your curl snippets as a Postman collection (v2.1)")
+    .option("-t, --tag <tags...>", "export only snippets having all these tags")
+    .option("-n, --name <name>", "collection name (default: deugal snippets)")
+    .option("--flat", "do not group requests into folders by tag")
+    .action(async (file: string, options: {
+      tag?: string[] | undefined;
+      name?: string | undefined;
+      flat?: boolean | undefined;
+    }) => {
+      const store = getStore();
+      const selected = store.list({ tags: parseTags(options.tag), sort: "created" });
+      const { collection, skipped, requestCount } = snippetsToPostmanCollection(selected, {
+        name: options.name,
+        groupByTag: options.flat !== true,
+      });
+      if (collection.item.length === 0) {
+        throw new StoreError(
+          "No exportable snippet: none of the selected snippets contains a curl command",
+          "invalid",
+        );
+      }
+      const target = file === "-" ? undefined : file;
+      const text = serializePostmanCollection(collection);
+      if (target === undefined) {
+        process.stdout.write(text);
+      } else {
+        mkdirSync(path.dirname(path.resolve(target)), { recursive: true });
+        writeFileSync(target, text, "utf8");
+        printSuccess(`Exported ${requestCount} request(s) to ${target}`);
+      }
+      if (skipped.length > 0) {
+        printInfoLine(`${skipped.length} snippet(s) skipped (not curl): ${skipped.map((s) => s.title).join(", ")}`);
+      }
     });
 
   program
@@ -504,7 +545,7 @@ function buildProgram(deps: MainDeps): Command {
     "add", "list", "recent", "search", "related", "show", "use", "edit", "rm",
     "pin", "unpin", "tag", "tags", "export", "import", "recover", "stats", "config",
     "similar", "dedupe", "history", "doctor", "completions", "candidates", "import-lines", "browse",
-    "migrate", "add-curl", "import-postman",
+    "migrate", "add-curl", "import-postman", "export-postman",
     "help",
   ];
 
