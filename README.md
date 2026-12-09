@@ -83,6 +83,7 @@ Ids are 8 characters — any unique prefix works: `deugal show gitu` is fine whe
 | `deugal browse` / `ui` | Interactive browser: type to filter, arrows to move, enter to copy, `u` to print, `e` to edit |
 | `deugal similar [threshold]` | Find near-identical content (edit distance, default 0.85) |
 | `deugal add-curl [file]` | Create a snippet from a curl command (file, pipe or clipboard), title and tags auto-detected |
+| `deugal import-postman [file]` | Import a Postman collection as curl snippets, folders become title prefixes and tags |
 | `deugal import-lines [file]` | One snippet per line from a plain text file (or `-`), `--dry-run`, `--tag`, `--lang` |
 | `deugal sync` | Commit the store to a local git repo (`--remote <url>`, `--message`, `--status`) |
 
