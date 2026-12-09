@@ -2,6 +2,14 @@
 
 Format inspire de Keep a Changelog. Versions gerees avec SemVer.
 
+## 1.3.0
+
+### Ajouts
+
+- Commande import-postman: importer une collection Postman (v2 et v2.1) en snippets curl, avec les dossiers transformes en titres et en tags.
+- Les requetes sont converties en commandes curl reutilisables (methode, en-tetes actifs, corps brut), et non stockees en JSON opaque.
+- Titre, methodes, en-tetes desactives, urls reconstruites depuis host/path et apostrophes dans les corps sont geres.
+
 ## 1.2.0
 
 ### Ajouts
