@@ -602,6 +602,52 @@ describe("main() CLI flows", () => {
     }
   });
 
+  it("export-postman writes a collection reimportable by import-postman", async () => {
+    const file = path.join(homeDir, "login.sh");
+    writeFileSync(
+      file,
+      "curl -X POST 'https://api.demo.test/login' -H 'Content-Type: application/json' -d '{\"u\":\"a\"}'",
+      "utf8",
+    );
+    await capture(() => main(["add-curl", file, "-t", "auth"]));
+    await capture(() => main(["add", "git status", "git status"]));
+
+    const collectionFile = path.join(homeDir, "out.postman.json");
+    const { code, out } = await capture(() => main(["export-postman", collectionFile]));
+    expect(code).toBe(0);
+    expect(out).toContain("Exported 1 request(s)");
+    expect(out).toContain("1 snippet(s) skipped");
+
+    const raw = JSON.parse(readFileSync(collectionFile, "utf8")) as {
+      info: { schema: string };
+      item: Array<{ name: string; item: unknown[] }>;
+    };
+    expect(raw.info.schema).toContain("v2.1.0");
+    expect(raw.item[0]?.name).toBe("auth");
+
+    const secondHome = mkdtempSync(path.join(os.tmpdir(), "deugal-postman-rt-"));
+    try {
+      process.env.DEUGAL_HOME = secondHome;
+      expect(await main(["import-postman", collectionFile])).toBe(0);
+      const fresh = new SnippetStore(path.join(secondHome, "snippets.json"));
+      const imported = fresh.all();
+      expect(imported).toHaveLength(1);
+      expect(imported[0]!.content).toContain("curl -X POST");
+      expect(imported[0]!.content).toContain("https://api.demo.test/login");
+    } finally {
+      process.env.DEUGAL_HOME = homeDir;
+      rmSync(secondHome, { recursive: true, force: true });
+    }
+  });
+
+  it("export-postman fails when nothing is a curl command", async () => {
+    await capture(() => main(["add", "git status", "git status"]));
+    const target = path.join(homeDir, "vide.json");
+    const { code, err } = await capture(() => main(["export-postman", target]));
+    expect(code).toBe(1);
+    expect(err).toContain("No exportable snippet");
+  });
+
   it("import-postman imports a collection with folder tags and dry-run", async () => {
     const file = path.join(homeDir, "collection.json");
     writeFileSync(
