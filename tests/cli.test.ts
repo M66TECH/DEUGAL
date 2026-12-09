@@ -602,6 +602,43 @@ describe("main() CLI flows", () => {
     }
   });
 
+  it("import-postman imports a collection with folder tags and dry-run", async () => {
+    const file = path.join(homeDir, "collection.json");
+    writeFileSync(
+      file,
+      JSON.stringify({
+        info: { name: "Demo" },
+        item: [
+          {
+            name: "Auth",
+            item: [{ name: "Login", request: { method: "POST", url: "https://api.demo.test/login", body: { raw: "{}" } } }],
+          },
+        ],
+      }),
+      "utf8",
+    );
+    const { out: dry } = await capture(() => main(["import-postman", file, "--dry-run"]));
+    expect(dry).toContain("1 snippet(s) would be imported");
+    expect(dry).toContain("Auth / Login");
+    expect(store().size()).toBe(0);
+
+    const { code, out } = await capture(() => main(["import-postman", file, "-t", "projet"]));
+    expect(code).toBe(0);
+    expect(out).toContain("Imported 1 snippet(s)");
+    const [snippet] = store().all();
+    expect(snippet!.title).toBe("Auth / Login");
+    expect(snippet!.content).toContain("curl -X POST");
+    expect(snippet!.tags).toEqual(expect.arrayContaining(["postman", "auth", "projet"]));
+  });
+
+  it("import-postman rejects a non collection file", async () => {
+    const file = path.join(homeDir, "pas-une-collection.json");
+    writeFileSync(file, '{"hello":"world"}', "utf8");
+    const { code, err } = await capture(() => main(["import-postman", file]));
+    expect(code).toBe(1);
+    expect(err).toContain("Collection v2.1");
+  });
+
   it("add-curl stores a curl command with detected title and tags", async () => {
     const file = path.join(homeDir, "request.sh");
     writeFileSync(
