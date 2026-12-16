@@ -135,6 +135,20 @@ check(
 );
 
 check("doctor sans erreur", run(["doctor"]).out.includes("0 error(s)"));
+
+const runSnippet = run(["add", "echo scenario", "echo sortie-scenario"]);
+check("ajout pour run", runSnippet.code === 0, runSnippet.err);
+const runId = idOf("echo scenario");
+const dryRun = run(["run", runId, "--dry-run"]);
+check("run dry-run n execute pas", dryRun.code === 0 && dryRun.out.includes("sortie-scenario"));
+const executed = run(["run", runId]);
+check("run execute la commande", executed.code === 0 && executed.out.includes("sortie-scenario"), executed.err);
+const riskyAdd = run(["add", "risque", "git reset --hard"]);
+check("ajout commande risquee", riskyAdd.code === 0, riskyAdd.err);
+const refused = run(["run", idOf("risque")]);
+check("run refuse une commande risquee", refused.code === 1 && refused.err.includes("Risky command refused"), refused.err);
+run(["rm", idOf("risque"), idOf("echo scenario"), "--force"]);
+
 check("migrate sur store sain", run(["migrate", "--dry-run"]).out.includes("already healthy"));
 
 const sync = run(["sync", "-m", "sauvegarde"]);
