@@ -2,6 +2,14 @@
 
 Format inspire de Keep a Changelog. Versions gerees avec SemVer.
 
+## 1.5.0
+
+### Ajouts
+
+- Commande run: executer un snippet directement dans le shell du systeme, avec --dry-run pour voir la commande resolue, --shell pour choisir l interpreteur et --no-track pour ne pas compter l usage.
+- Detection des commandes dangereuses (rm -rf racine, force push, reset --hard, drop table, mkfs, fork bomb...) avec refus par defaut et raisons explicitees en francais.
+- Le code de sortie de la commande est propage pour permettre l usage dans des scripts.
+
 ## 1.4.0
 
 ### Ajouts
