@@ -19,6 +19,7 @@ import { editInEditor } from "./core/editor.js";
 import { search } from "./core/search.js";
 import { SnippetStore } from "./core/store.js";
 import { findSimilar } from "./core/similar.js";
+import { assessRisk, runCommand } from "./core/run.js";
 import { browseSnippets } from "./ui/navigator-driver.js";
 import { migrateStore, toStoreData } from "./core/migrate.js";
 import { parseCommandLines } from "./core/textimport.js";
@@ -545,7 +546,7 @@ function buildProgram(deps: MainDeps): Command {
     "add", "list", "recent", "search", "related", "show", "use", "edit", "rm",
     "pin", "unpin", "tag", "tags", "export", "import", "recover", "stats", "config",
     "similar", "dedupe", "history", "doctor", "completions", "candidates", "import-lines", "browse",
-    "migrate", "add-curl", "import-postman", "export-postman",
+    "migrate", "add-curl", "import-postman", "export-postman", "run",
     "help",
   ];
 
@@ -852,6 +853,54 @@ function buildProgram(deps: MainDeps): Command {
       }
       const updated = store.update(result.snippet.id, { content: edited.replace(/\r?\n$/, "") });
       printSuccess(`Updated ${updated.id}  ${updated.title}`);
+    });
+
+  program
+    .command("run <id>")
+    .description("execute a snippet in your shell (asks for confirmation on risky commands)")
+    .option("-y, --yes", "run without the confirmation prompt")
+    .option("-n, --dry-run", "only show the resolved command, do not execute")
+    .option("--shell <shell>", "shell to use: cmd, powershell, bash... (default: platform shell)")
+    .option("--no-track", "do not increment the usage counter")
+    .action(async (id: string, options: {
+      yes?: boolean;
+      dryRun?: boolean;
+      shell?: string;
+      track?: boolean;
+    }) => {
+      const store = getStore();
+      const snippet = store.resolve(id);
+      const risks = assessRisk(snippet.content);
+
+      if (options.dryRun === true) {
+        const preview = runCommand(snippet.content, { shell: options.shell, dryRun: true });
+        process.stdout.write(`${dim(preview.command)}\n`);
+        if (risks.length > 0) {
+          printInfoLine(`risky: ${risks.join(" ; ")}`);
+        }
+        return;
+      }
+
+      if (risks.length > 0 && options.yes !== true) {
+        process.stderr.write(`${snippet.id} ${snippet.title}\n`);
+        for (const risk of risks) process.stderr.write(`  risque: ${risk}\n`);
+        throw new StoreError(
+          "Risky command refused. Re-run with --yes if you really want to execute it.",
+          "invalid",
+        );
+      }
+
+      printInfoLine(`> ${snippet.content.split(/\r?\n/)[0] ?? ""}`);
+      const result = runCommand(snippet.content, { shell: options.shell });
+      if (result.status !== 0) {
+        if (result.stderr.trim()) process.stderr.write(result.stderr.endsWith("\n") ? result.stderr : `${result.stderr}\n`);
+        throw new StoreError(
+          `Command exited with code ${String(result.status)}`,
+          "io",
+        );
+      }
+      if (result.stdout.trim()) process.stdout.write(result.stdout.endsWith("\n") ? result.stdout : `${result.stdout}\n`);
+      if (options.track !== false) store.markUsed(snippet.id);
     });
 
   program

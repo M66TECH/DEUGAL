@@ -602,6 +602,45 @@ describe("main() CLI flows", () => {
     }
   });
 
+  it("run --dry-run shows the command without executing it", async () => {
+    await capture(() => main(["add", "echo test", "echo deugal-run-test"]));
+    const id = idByTitle("echo test");
+    const { code, out } = await capture(() => main(["run", id, "--dry-run"]));
+    expect(code).toBe(0);
+    expect(out).toContain("echo deugal-run-test");
+    expect(store().all()[0]!.useCount).toBe(0);
+  });
+
+  it("run executes a harmless command and counts the usage", async () => {
+    await capture(() => main(["add", "node print", `node -e "console.log('sortie-run')"`]));
+    const id = idByTitle("node print");
+    const { code, out } = await capture(() => main(["run", id]));
+    expect(code).toBe(0);
+    expect(out).toContain("sortie-run");
+    expect(store().all()[0]!.useCount).toBe(1);
+  });
+
+  it("run refuses a risky command without --yes", async () => {
+    await capture(() => main(["add", "dangereux", "git reset --hard"]));
+    const id = idByTitle("dangereux");
+    const { code, err } = await capture(() => main(["run", id]));
+    expect(code).toBe(1);
+    expect(err).toContain("Risky command refused");
+    expect(err).toContain("perte des modifications");
+  });
+
+  it("run reports a failing command with its exit code", async () => {
+    await capture(() => main(["add", "echec", `node -e "process.exit(4)"`]));
+    const id = idByTitle("echec");
+    const { code, err } = await capture(() => main(["run", id]));
+    expect(code).toBe(1);
+    expect(err).toContain("exited with code 4");
+  });
+
+  it("run rejects an unknown id", async () => {
+    expect(await main(["run", "zzzzzzzz"])).toBe(1);
+  });
+
   it("export-postman writes a collection reimportable by import-postman", async () => {
     const file = path.join(homeDir, "login.sh");
     writeFileSync(
