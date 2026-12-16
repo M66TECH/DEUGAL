@@ -64,6 +64,7 @@ Ids are 8 characters — any unique prefix works: `deugal show gitu` is fine whe
 | `deugal related <id>` | Snippets sharing at least one tag with `<id>`, ranked by overlap |
 | `deugal show <id>` | Metadata + content (`--copy`, `--json`) |
 | `deugal use <id>` | Raw content on stdout, pipe-friendly (`--copy`, `--no-track`) |
+| `deugal run <id>` | Execute the snippet in your shell (`--dry-run`, `--shell`, `--yes`), risky commands are refused by default |
 | `deugal edit <id>` | Edit content in `$EDITOR` (or your configured editor) |
 | `deugal pin <id>` / `unpin <id>` | Pinned snippets always appear first in lists (marked `*`) |
 | `deugal rm <id> [ids...] --force` | Delete one or many snippets (reports each failure) |
